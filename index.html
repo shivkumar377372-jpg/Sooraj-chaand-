@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Sooraj-Chaand</title>
+<meta name="claude:search" content="Sooraj-Chaand is a one-tap arcade game. A sun and a moon orbit a small planet on opposite sides; tap to reverse their spin and catch gold orbs with the sun and blue orbs with the moon while dodging red meteors. Dark space look, combo streaks and slow-motion eclipse bonus. Similar to orbit and reflex games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#0a0a1f;--fg:#f6efdc;--sun:#ffc43d;--moon:#8ec1ff;--bad:#ff4f6a;--dim:#9a97b8}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,"Times New Roman",serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#wrap{position:relative;width:100%;height:100%}
+canvas{display:block}
+#ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(10,10,31,.82)}
+#ov.hide{display:none}
+h1{margin:0 0 6px;font-size:clamp(34px,9vw,60px);font-weight:700;letter-spacing:.5px;color:var(--sun)}
+h1 span{color:var(--moon)}
+#ov p{max-width:34ch;margin:8px 0;line-height:1.5;color:var(--fg);font-size:17px}
+#ov .k{color:var(--dim);font-size:15px}
+.g{color:var(--sun)}.b{color:var(--moon)}.r{color:var(--bad)}
+button{margin-top:18px;padding:14px 34px;font:700 20px Georgia,serif;color:#1a1530;background:var(--sun);border:0;border-radius:40px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--moon);outline-offset:3px}
+#res{font-size:22px;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="c"></canvas>
+<div id="ov">
+<h1>Sooraj<span>-Chaand</span></h1>
+<p id="msg">Dharti ke chaaron taraf sooraj aur chaand ghoom rahe hain. Tap ya Space dabao, to dono ulti disha mein ghoomenge.</p>
+<p><span class="g">Sunehri orb</span> sooraj se pakdo, <span class="b">neeli orb</span> chaand se. <span class="r">Lal ulka</span> se bacho. Galat se takrane par jaan jaati hai.</p>
+<p class="k">Hari <b style="color:#5dff9a">D</b> dhaal deti hai, gulabi dil ek extra jaan. Har 25 second mein level badhta hai. Lagatar 8 sahi catch par grahan lagta hai: sab dheema ho jaata hai.</p>
+<div id="res"></div>
+<button id="go">Khelo</button>
+</div>
+</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),ov=document.getElementById('ov');
+let W,H,R,cx,cy,S;
+function rs(){const d=Math.min(devicePixelRatio||1,2),w=document.getElementById('wrap');W=w.clientWidth;H=w.clientHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';x.setTransform(d,0,0,d,0,0);cx=W/2;cy=H/2;R=Math.min(W,H)*.3;S=Math.min(W,H)/500+.4}
+rs();addEventListener('resize',rs);
+let best=0;try{best=+localStorage.getItem('sc_best')||0}catch(e){}
+let ac=null;
+function snd(f,d,ty,v,f2){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=ty||'sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v||.08,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}}
+let shield=false,lvl=1,st='menu',ang=0,dir=1,objs=[],parts=[],stars=[],score=0,lives=3,combo=0,t=0,sp=0,slow=0,shake=0,flash=0,tm=0,pop=[];
+for(let i=0;i<70;i++)stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.3,p:Math.random()*6});
+function start(){objs=[];parts=[];pop=[];score=0;lives=3;combo=0;t=0;shield=false;lvl=1;snd(440,.15,'triangle',.08,660);sp=0;slow=0;ang=0;dir=1;st='play';ov.classList.add('hide')}
+function burst(px,py,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=40+Math.random()*160;parts.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.6,c})}}
+function hurt(px,py){if(shield){shield=false;shake=.2;burst(px,py,'#5dff9a',22);snd(200,.15,'square',.07);return}lives--;combo=0;shake=.4;flash=.3;burst(px,py,'#ff4f6a',28);snd(160,.3,'sawtooth',.1,70);if(lives<=0)over()}
+function over(){st='over';snd(300,.6,'sawtooth',.1,60);if(score>best){best=score;try{localStorage.setItem('sc_best',best)}catch(e){}}
+document.getElementById('msg').textContent='Khel khatam. Dharti andheri ho gayi.';
+document.getElementById('res').innerHTML='Score: <b class="g">'+score+'</b> &nbsp; Best: <b class="b">'+best+'</b>';
+document.getElementById('go').textContent='Phir se khelo';ov.classList.remove('hide')}
+function flip(){if(st==='play'){dir=-dir;snd(300,.06,'square',.03)}}
+document.getElementById('go').addEventListener('click',e=>{e.stopPropagation();start()});
+addEventListener('pointerdown',e=>{if(e.target.id!=='go')flip()});
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code.startsWith('Arrow')){e.preventDefault();if(st==='play')flip();else start()}});
+function body(k){const a=ang+(k?Math.PI:0);return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R}}
+function upd(dt){
+if(st!=='play'){return}
+t+=dt;if(slow>0){slow-=dt}
+const k=slow>0?.45:1;
+ang+=dir*2.5*dt;
+sp-=dt*k;
+const nl=1+Math.floor(t/25);if(nl>lvl){lvl=nl;pop.push({x:cx,y:cy+R+60*S,s:'Level '+lvl,l:1.6});snd(520,.35,'triangle',.09,1040)}
+if(sp<=0){sp=Math.max(.4,1.15-t*.008);const n=lvl>=3&&Math.random()<.25?2:1;for(let j=0;j<n;j++){const r=Math.random();
+objs.push({a:Math.random()*6.28,d:Math.hypot(W,H)/2+30+j*40,ty:r<.36?0:r<.72?1:r<.9?2:r<.95?3:4,rot:0})}}
+const v=(95+Math.min(t*3,190))*S*k,sn=body(0),mn=body(1),br=17*S,or=11*S;
+for(let i=objs.length-1;i>=0;i--){const o=objs[i];o.d-=v*dt;o.rot+=dt*4;
+const px=cx+Math.cos(o.a)*o.d,py=cy+Math.sin(o.a)*o.d;o.x=px;o.y=py;
+const hs=Math.hypot(px-sn.x,py-sn.y)<br+or,hm=Math.hypot(px-mn.x,py-mn.y)<br+or;
+if(hs||hm){
+if(o.ty===2){hurt(px,py)}
+else if(o.ty===3){shield=true;burst(px,py,'#5dff9a',18);pop.push({x:px,y:py,s:'Dhaal!',l:1});snd(700,.25,'sine',.09,1100)}
+else if(o.ty===4){lives=Math.min(lives+1,5);burst(px,py,'#ff8fb3',18);pop.push({x:px,y:py,s:'+1 jaan',l:1});snd(600,.3,'triangle',.09,900)}
+else if((o.ty===0&&hs)||(o.ty===1&&hm)){combo++;const m=1+Math.floor(combo/5);score+=10*m;
+burst(px,py,o.ty?'#8ec1ff':'#ffc43d',16);snd(o.ty?520:680,.12,'sine',.07);pop.push({x:px,y:py,s:'+'+10*m,l:.8});
+if(combo%8===0){slow=3;flash=.25;snd(150,.8,'sine',.12,400);pop.push({x:cx,y:cy-R-50*S,s:'GRAHAN!',l:1.4})}}
+else{hurt(px,py)}
+objs.splice(i,1);continue}
+if(o.d<24*S){if(o.ty<2){hurt(px,py)}objs.splice(i,1)}}
+}
+function glow(c,b){x.shadowColor=c;x.shadowBlur=b}
+function draw(dt){
+x.save();
+if(shake>0){shake-=dt;x.translate((Math.random()-.5)*12*shake,(Math.random()-.5)*12*shake)}
+x.fillStyle='rgba(10,10,31,.3)';x.fillRect(-20,-20,W+40,H+40);
+for(const s of stars){x.globalAlpha=.4+.4*Math.sin(tm*1.5+s.p);x.fillStyle='#fff';x.fillRect(s.x*W,s.y*H,s.r,s.r)}
+x.globalAlpha=1;
+if(slow>0){x.fillStyle='rgba(120,90,200,.12)';x.fillRect(0,0,W,H)}
+x.strokeStyle='rgba(246,239,220,.12)';x.lineWidth=1.5;x.setLineDash([4,8]);x.beginPath();x.arc(cx,cy,R,0,6.283);x.stroke();x.setLineDash([]);
+// dharti
+glow('#3fa7a0',24);x.fillStyle='#2f8f9a';x.beginPath();x.arc(cx,cy,19*S,0,6.283);x.fill();
+x.shadowBlur=0;x.fillStyle='#4fbf7a';x.beginPath();x.arc(cx-5*S,cy-4*S,7*S,0,6.283);x.fill();
+if(shield){glow('#5dff9a',20);x.strokeStyle='#5dff9a';x.lineWidth=3;x.beginPath();x.arc(cx,cy,30*S,0,6.283);x.stroke();x.shadowBlur=0}
+// objects
+for(const o of objs){
+if(o.ty<2){const c=o.ty?'#8ec1ff':'#ffc43d';glow(c,16);x.fillStyle=c;x.beginPath();x.arc(o.x,o.y,11*S,0,6.283);x.fill();x.shadowBlur=0;x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.arc(o.x-3*S,o.y-3*S,3*S,0,6.283);x.fill()}
+else if(o.ty>2){const c=o.ty===3?'#5dff9a':'#ff8fb3';glow(c,18);x.strokeStyle=c;x.lineWidth=3;x.beginPath();x.arc(o.x,o.y,(12+Math.sin(tm*6)*2)*S,0,6.283);x.stroke();x.shadowBlur=0;x.fillStyle=c;x.font='bold '+Math.round(15*S)+'px Georgia,serif';x.textAlign='center';x.fillText(o.ty===3?'D':'\u2665',o.x,o.y+5*S)}
+else{glow('#ff4f6a',14);x.fillStyle='#ff4f6a';x.beginPath();for(let i=0;i<8;i++){const r=(i%2?7:13)*S,a=o.rot+i*.785;x.lineTo(o.x+Math.cos(a)*r,o.y+Math.sin(a)*r)}x.closePath();x.fill();x.shadowBlur=0}}
+// sooraj aur chaand
+const sn=body(0),mn=body(1),br=17*S;
+x.strokeStyle='rgba(246,239,220,.18)';x.lineWidth=2;x.beginPath();x.moveTo(sn.x,sn.y);x.lineTo(mn.x,mn.y);x.stroke();
+glow('#ffc43d',30);x.fillStyle='#ffc43d';x.beginPath();x.arc(sn.x,sn.y,br,0,6.283);x.fill();
+x.shadowBlur=0;x.strokeStyle='#ffc43d';x.lineWidth=2.5;for(let i=0;i<10;i++){const a=tm*1.2+i*.628;x.beginPath();x.moveTo(sn.x+Math.cos(a)*(br+3),sn.y+Math.sin(a)*(br+3));x.lineTo(sn.x+Math.cos(a)*(br+9*S),sn.y+Math.sin(a)*(br+9*S));x.stroke()}
+glow('#8ec1ff',26);x.fillStyle='#dce9ff';x.beginPath();x.arc(mn.x,mn.y,br,0,6.283);x.fill();x.shadowBlur=0;
+x.fillStyle='rgba(120,150,200,.55)';[[-5,-4,4],[5,3,5],[-2,7,3]].forEach(c=>{x.beginPath();x.arc(mn.x+c[0]*S,mn.y+c[1]*S,c[2]*S,0,6.283);x.fill()});
+// particles
+for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.l<=0){parts.splice(i,1);continue}x.globalAlpha=p.l/.6;x.fillStyle=p.c;x.fillRect(p.x,p.y,3,3)}
+x.globalAlpha=1;
+x.textAlign='center';x.font='bold '+Math.round(18*S)+'px Georgia,serif';
+for(let i=pop.length-1;i>=0;i--){const p=pop[i];p.l-=dt;p.y-=30*dt;if(p.l<=0){pop.splice(i,1);continue}x.globalAlpha=Math.min(1,p.l);x.fillStyle='#f6efdc';x.fillText(p.s,p.x,p.y)}
+x.globalAlpha=1;
+// HUD
+x.textAlign='left';x.fillStyle='#f6efdc';x.font='bold 26px Georgia,serif';x.fillText(score,16,36);
+x.font='14px Georgia,serif';x.fillStyle='#9a97b8';x.fillText('Best '+best,16,56);x.fillText('Level '+lvl,16,74);
+x.textAlign='right';x.font='24px Georgia,serif';x.fillStyle='#ff4f6a';x.fillText('\u2665'.repeat(Math.max(lives,0)),W-16,36);
+if(combo>1&&st==='play'){x.textAlign='center';x.fillStyle='#ffc43d';x.font='bold 18px Georgia,serif';x.fillText('Combo x'+combo,cx,36)}
+if(flash>0){flash-=dt;x.fillStyle='rgba(255,255,255,'+flash+')';x.fillRect(0,0,W,H)}
+x.restore()}
+let last=performance.now();
+function loop(n){const dt=Math.min((n-last)/1000,.05);last=n;tm+=dt;upd(dt);draw(dt);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
